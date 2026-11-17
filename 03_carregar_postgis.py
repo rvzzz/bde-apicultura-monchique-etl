@@ -84,7 +84,7 @@ def build_load_specs() -> list:
             ),
         },
         {
-            "file": "osm_coberto_vegetal.geojson",
+            "file": "cos2025_coberto_vegetal.geojson",
             "table": "coberto_vegetal",
             "sql": """
                 INSERT INTO coberto_vegetal (id_especie, geom)
@@ -98,8 +98,10 @@ def build_load_specs() -> list:
     ]
 
 
-def run_etl(dry_run: bool = False) -> None:
+def run_etl(dry_run: bool = False, replace_coberto: bool = False) -> None:
     specs = build_load_specs()
+    if replace_coberto:
+        specs = [sp for sp in specs if sp["table"] == "coberto_vegetal"]
     if dry_run:
         print("=== MODO DRY-RUN (validação sem escrita na BD) ===")
         for sp in specs:
@@ -108,19 +110,24 @@ def run_etl(dry_run: bool = False) -> None:
             print(f"- {sp['table']:20s} <- {sp['file']} ({len(feats)} registos) | exemplo attrs: {sample_row[:-1]}")
         return
 
+    import getpass
     import psycopg2
     from psycopg2.extras import execute_batch
 
+    pg_pass = os.getenv("PGPASSWORD") or getpass.getpass("Password do PostgreSQL (user postgres): ")
     conn = psycopg2.connect(
         host=os.getenv("PGHOST", "localhost"),
         port=os.getenv("PGPORT", "5432"),
         dbname=os.getenv("PGDATABASE", "bde_apicultura_replica"),
         user=os.getenv("PGUSER", "postgres"),
-        password=os.getenv("PGPASSWORD", ""),
+        password=pg_pass,
     )
     try:
         with conn.cursor() as cur:
             for sp in specs:
+                if replace_coberto and sp["table"] == "coberto_vegetal":
+                    cur.execute("TRUNCATE TABLE coberto_vegetal RESTART IDENTITY;")
+                    print("[INFO] Tabela coberto_vegetal limpa para receber COS 2025.")
                 feats = load_geojson_features(sp["file"])
                 rows = [sp["row_fn"](ft) for ft in feats if ft.get("geometry")]
                 execute_batch(cur, sp["sql"], rows, page_size=200)
@@ -134,5 +141,6 @@ def run_etl(dry_run: bool = False) -> None:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Carga ETL para PostgreSQL/PostGIS (EPSG:3763)")
     parser.add_argument("--dry-run", action="store_true", help="Valida ficheiros sem escrever na BD")
+    parser.add_argument("--replace-coberto", action="store_true", help="Substitui apenas coberto_vegetal pela COS 2025")
     args = parser.parse_args()
-    run_etl(dry_run=args.dry_run)
+    run_etl(dry_run=args.dry_run, replace_coberto=args.replace_coberto)
