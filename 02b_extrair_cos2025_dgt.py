@@ -24,8 +24,8 @@ COS_TO_ESPECIE = {
     "5.1.1.1": 5, "5.1.1.2": 5, "4.2.1.1": 5, "4.1.1.1": 5,
     # Castanheiro e outras folhosas -> 3 (Castanheiro / Soutos)
     "5.1.1.4": 3, "5.1.1.8": 3, "4.2.1.4": 3,
-    # Pinheiros e resinosas (polinização anemófila, sem interesse melífero direto) -> 9 (Baixo)
-    "5.1.2.1": 9, "5.1.2.2": 9, "5.1.2.3": 9, "4.2.2.1": 9,
+    # Pinheiros e resinosas (polinização anemófila, baixo potencial melífero; resina p/ própolis) -> 10
+    "5.1.2.1": 10, "5.1.2.2": 10, "5.1.2.3": 10, "4.2.2.1": 10,
     # Vegetação esparsa -> 7 (Rosmaninho / Lavanda-brava)
     "7.1.3.1": 7,
     # Pomares e olival -> 8 (Laranjeira / Pomares)
