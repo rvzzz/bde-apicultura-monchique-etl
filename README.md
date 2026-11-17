@@ -1,6 +1,6 @@
 # Pipeline ETL — Extração, Transformação e Carga (`bde_apicultura`)
 
-Este diretório reúne os scripts Python que replicam integralmente o processo de extração, preparação e carregamento dos dados geográficos reais da **Serra de Monchique** para a base de dados espacial **PostgreSQL/PostGIS (`bde_apicultura`)** e para o mapa de enquadramento em **PyQGIS**.
+Este diretório reúne os scripts Python e ficheiros SQL que replicam integralmente o processo de extração, preparação e carregamento dos dados geográficos reais da **Serra de Monchique** para a base de dados espacial **PostgreSQL/PostGIS (`bde_apicultura`)**.
 
 ---
 
@@ -14,7 +14,6 @@ Este diretório reúne os scripts Python que replicam integralmente o processo d
 | `01_extrair_caop_freguesias.py` | Extração dos limites administrativos oficiais (3 freguesias de Monchique, 16 municípios do Algarve e 18 distritos de Portugal Continental). | **DGT — OGC API Features** (`ogcapi.dgterritorio.gov.pt`) | `caop_*.geojson` (`EPSG:4326`) |
 | `02_extrair_osm_overpass.py` | Extração vetorial das 4 camadas territoriais reais na *bounding box* `(37.24, -8.72, 37.42, -8.45)` e mapeamento de *tags* OSM para o esquema 3FN. | **OpenStreetMap — Overpass API** (`overpass-api.de` + espelhos) | `osm_rede_viaria.geojson` (600), `osm_rede_hidrografica.geojson` (450), `osm_edificado.geojson` (400), `osm_coberto_vegetal.geojson` (400) |
 | `03_carregar_postgis.py` | Validação (`--dry-run`) e carga em lote para PostgreSQL/PostGIS com conversão de coordenadas (`EPSG:4326` $\to$ `EPSG:3763`), normalização `Multi*`, `ST_MakeValid` e atualização de estatísticas dos índices `GiST`. | `psycopg2` + **PostGIS** (`ST_GeomFromGeoJSON`, `ST_Transform`, `ST_Multi`) | Tabelas `freguesias`, `rede_viaria`, `rede_hidrografica`, `edificado`, `coberto_vegetal` |
-| `04_gerar_enquadramento_qgis.py` | Construção programática do projeto QGIS dedicado (`BDE - Enquadramento Monchique.qgz`) e exportação do mapa de enquadramento a 300 DPI. | **PyQGIS** (`qgis.core`) | `mapa_enquadramento.png` |
 
 ---
 
