@@ -1,0 +1,4 @@
+dados_extraidos/
+__pycache__/
+*.pyc
+.env
