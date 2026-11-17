@@ -4,10 +4,13 @@ Este diretório reúne os scripts Python que replicam integralmente o processo d
 
 ---
 
-## 1. Estrutura dos Scripts
+## 1. Estrutura dos Ficheiros
 
-| Script | Finalidade | Fonte / API | Saída |
+| Ficheiro | Finalidade | Fonte / API | Saída |
 | :--- | :--- | :--- | :--- |
+| `sql/01_criar_bd_e_tabelas_ddl.sql` | **DDL completo:** criação da BD, extensão PostGIS, 10 tabelas (3FN), restrições `CHECK`, 6 índices `GiST` e *trigger* `ST_Contains`. | PostgreSQL / PostGIS | Estrutura completa (`EPSG:3763`) |
+| `sql/02_inserir_dados_sinteticos_dml.sql` | **DML completo:** catálogo `especies_meliferas` (9) e dados operacionais simulados (`apicultores`, `apiarios`, `colmeias`, `inspecoes_sanitarias`). | Estudo de caso simulado | 645 registos inseridos |
+| `sql/03_vistas_espaciais.sql` | Definição exata das **5 Vistas Espaciais Dinâmicas** usadas no QGIS e na análise espacial. | PostGIS | `v_raio_voo_apiarios`, `v_auditoria_legal_apiarios`, etc. |
 | `01_extrair_caop_freguesias.py` | Extração dos limites administrativos oficiais (3 freguesias de Monchique, 16 municípios do Algarve e 18 distritos de Portugal Continental). | **DGT — OGC API Features** (`ogcapi.dgterritorio.gov.pt`) | `caop_*.geojson` (`EPSG:4326`) |
 | `02_extrair_osm_overpass.py` | Extração vetorial das 4 camadas territoriais reais na *bounding box* `(37.24, -8.72, 37.42, -8.45)` e mapeamento de *tags* OSM para o esquema 3FN. | **OpenStreetMap — Overpass API** (`overpass-api.de` + espelhos) | `osm_rede_viaria.geojson` (600), `osm_rede_hidrografica.geojson` (450), `osm_edificado.geojson` (400), `osm_coberto_vegetal.geojson` (400) |
 | `03_carregar_postgis.py` | Validação (`--dry-run`) e carga em lote para PostgreSQL/PostGIS com conversão de coordenadas (`EPSG:4326` $\to$ `EPSG:3763`), normalização `Multi*`, `ST_MakeValid` e atualização de estatísticas dos índices `GiST`. | `psycopg2` + **PostGIS** (`ST_GeomFromGeoJSON`, `ST_Transform`, `ST_Multi`) | Tabelas `freguesias`, `rede_viaria`, `rede_hidrografica`, `edificado`, `coberto_vegetal` |
