@@ -81,10 +81,13 @@ CROSS JOIN LATERAL (
 ) d;
 
 -- 4. Vista de Recursos Melíferos no Raio de Voo de 1,5 km
+DROP VIEW IF EXISTS v_recursos_meliferos_apiarios;
 CREATE OR REPLACE VIEW v_recursos_meliferos_apiarios AS
 SELECT a.id_apiario,
        a.nome_apiario,
        f.nome_freguesia AS freguesia,
+       round(COALESCE(fl.area_muito_alto_m2, 0)::numeric / 10000, 1) AS flora_muito_alto_ha,
+       round(COALESCE(fl.area_alto_m2, 0)::numeric / 10000, 1) AS flora_alto_ha,
        round(COALESCE(fl.area_m2, 0)::numeric / 10000, 1) AS flora_melifera_ha,
        round((COALESCE(fl.area_m2, 0) / (pi() * 1500 * 1500) * 100)::numeric, 1) AS perc_raio_com_flora,
        COALESCE(hb.lista_formacoes, 'Sem flora melífera relevante') AS lista_flora_habitats,
@@ -93,7 +96,9 @@ SELECT a.id_apiario,
 FROM apiarios a
 JOIN freguesias f ON f.id_freguesia = a.id_freguesia
 LEFT JOIN LATERAL (
-    SELECT sum(ST_Area(ST_Intersection(cv.geom, ST_Buffer(a.geom, 1500)))) AS area_m2
+    SELECT sum(ST_Area(ST_Intersection(cv.geom, ST_Buffer(a.geom, 1500)))) FILTER (WHERE e.potencial_melifero = 'Muito Alto') AS area_muito_alto_m2,
+           sum(ST_Area(ST_Intersection(cv.geom, ST_Buffer(a.geom, 1500)))) FILTER (WHERE e.potencial_melifero = 'Alto') AS area_alto_m2,
+           sum(ST_Area(ST_Intersection(cv.geom, ST_Buffer(a.geom, 1500)))) AS area_m2
     FROM coberto_vegetal cv
     JOIN especies_meliferas e ON e.id_especie = cv.id_especie
     WHERE e.potencial_melifero IN ('Muito Alto', 'Alto')
