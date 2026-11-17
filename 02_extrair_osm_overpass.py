@@ -245,7 +245,9 @@ def main() -> None:
         ("osm_rede_viaria.geojson", extract_rede_viaria),
         ("osm_rede_hidrografica.geojson", extract_rede_hidrografica),
         ("osm_edificado.geojson", extract_edificado),
-        ("osm_coberto_vegetal.geojson", extract_coberto_vegetal),
+        # Abordagem inicial via OSM (mantida comentada como registo histórico;
+        # substituída pela COS 2025 oficial em 02b_extrair_cos2025_dgt.py):
+        # ("osm_coberto_vegetal.geojson", extract_coberto_vegetal),
     ]
     for fname, fn in steps:
         if os.path.exists(os.path.join(OUTPUT_DIR, fname)):
