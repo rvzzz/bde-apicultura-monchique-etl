@@ -46,17 +46,12 @@ def main() -> None:
     print(f"      -> {len(freguesias.get('features', []))} freguesias guardadas em: {p1}")
 
     print("[2/3] A extrair municípios do distrito de Faro (Algarve)...")
-    municipios_all = fetch_ogc_features(
+    municipios = fetch_ogc_features(
         "municipios",
-        {"f": "json", "limit": 350},
+        {"distrito_ilha": "Faro", "f": "json", "limit": 50},
     )
-    faro_feats = [
-        ft for ft in municipios_all.get("features", [])
-        if (ft.get("properties", {}).get("distrito_ilha") or "").strip().lower() == "faro"
-    ]
-    municipios = {"type": "FeatureCollection", "features": faro_feats}
     p2 = save_geojson(municipios, "caop_algarve_municipios.geojson")
-    print(f"      -> {len(faro_feats)} municípios de Faro guardados em: {p2}")
+    print(f"      -> {len(municipios.get('features', []))} municípios de Faro guardados em: {p2}")
 
     print("[3/3] A extrair distritos de Portugal Continental...")
     distritos = fetch_ogc_features(
