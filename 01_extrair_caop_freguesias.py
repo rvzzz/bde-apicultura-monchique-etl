@@ -52,7 +52,7 @@ def main() -> None:
     )
     faro_feats = [
         ft for ft in municipios_all.get("features", [])
-        if (ft.get("properties", {}).get("distrito") or "").strip().lower() == "faro"
+        if (ft.get("properties", {}).get("distrito_ilha") or "").strip().lower() == "faro"
     ]
     municipios = {"type": "FeatureCollection", "features": faro_feats}
     p2 = save_geojson(municipios, "caop_algarve_municipios.geojson")

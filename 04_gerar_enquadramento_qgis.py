@@ -1,5 +1,5 @@
 from qgis.core import (
-    QgsApplication,
+    QgsApplication, QgsCoordinateTransform,
     QgsProject, QgsVectorLayer, QgsPrintLayout, QgsLayoutItemMap,
     QgsLayoutItemLabel, QgsLayoutItemScaleBar, QgsLayoutItemPicture,
     QgsLayoutPoint, QgsLayoutSize, QgsUnitTypes,
@@ -12,6 +12,7 @@ from qgis.core import (
 )
 from PyQt5.QtGui import QColor, QFont, QPolygonF
 from PyQt5.QtCore import Qt, QRectF, QPointF
+import json
 import os
 
 qgs_app = None
@@ -19,27 +20,38 @@ if QgsApplication.instance() is None:
     qgs_app = QgsApplication([], False)
     qgs_app.initQgis()
 
-data_dir = r"g:/Other computers/My Laptop/NOVA_IMS/BDE/Trabalho Final/dados_enquadramento"
-project_path = r"g:/Other computers/My Laptop/NOVA_IMS/BDE/Trabalho Final/BDE - Enquadramento Monchique.qgz"
-output_image = r"g:/Other computers/My Laptop/NOVA_IMS/BDE/Trabalho Final/Relatorio LaTeX/mapa_enquadramento.png"
+base_dir = os.path.dirname(os.path.abspath(__file__))
+data_dir = os.path.join(base_dir, "dados_extraidos")
+project_path = os.path.join(base_dir, "BDE - Enquadramento Monchique.qgz")
+output_image = os.path.join(base_dir, "mapa_enquadramento.png")
+
+svg_dirs = QgsApplication.svgPaths()
+north_arrow_svg = os.path.join(svg_dirs[0], "arrows", "NorthArrow_02.svg") if svg_dirs else ""
 
 proj = QgsProject()
 crs_pt = QgsCoordinateReferenceSystem("EPSG:3763")
 crs_wgs = QgsCoordinateReferenceSystem("EPSG:4326")
 proj.setCrs(crs_pt)
 
-import json
 
-# 1. Carregar Camadas Vetoriais Oficiais
-vl_pt = QgsVectorLayer(os.path.join(data_dir, "portugal_distritos.geojson"), "Portugal Continental", "ogr")
-vl_alg = QgsVectorLayer(os.path.join(data_dir, "algarve_municipios.geojson"), "Distrito de Faro", "ogr")
-vl_mon = QgsVectorLayer(os.path.join(data_dir, "monchique_freguesias.geojson"), "Concelho de Monchique", "ogr")
+def extent_in_crs(layer: QgsVectorLayer, target_crs: QgsCoordinateReferenceSystem, project: QgsProject):
+    """Devolve a extensão da camada reprojetada para o CRS de destino (ex.: EPSG:3763)."""
+    if layer.crs() == target_crs:
+        return layer.extent()
+    xform = QgsCoordinateTransform(layer.crs(), target_crs, project)
+    return xform.transformBoundingBox(layer.extent())
 
-# Ficheiros permanentes para as caixas de destaque
+
+# 1. Carregar Camadas Vetoriais Oficiais (extraídas por 01_extrair_caop_freguesias.py)
+vl_pt = QgsVectorLayer(os.path.join(data_dir, "caop_portugal_distritos.geojson"), "Portugal Continental", "ogr")
+vl_alg = QgsVectorLayer(os.path.join(data_dir, "caop_algarve_municipios.geojson"), "Distrito de Faro", "ogr")
+vl_mon = QgsVectorLayer(os.path.join(data_dir, "caop_monchique_freguesias.geojson"), "Concelho de Monchique", "ogr")
+
+# Ficheiros permanentes para as caixas de destaque (em EPSG:3763)
 box_alg_path = os.path.join(data_dir, "destaque_algarve.geojson")
 box_mon_path = os.path.join(data_dir, "destaque_monchique.geojson")
 
-alg_box = vl_alg.extent()
+alg_box = extent_in_crs(vl_alg, crs_pt, proj)
 alg_box.grow(6000)
 with open(box_alg_path, "w", encoding="utf-8") as f:
     json.dump({
@@ -48,7 +60,7 @@ with open(box_alg_path, "w", encoding="utf-8") as f:
         "features": [{"type": "Feature", "properties": {"nome": "Algarve"}, "geometry": json.loads(QgsGeometry.fromRect(alg_box).asJson())}]
     }, f, indent=2)
 
-mon_box = vl_mon.extent()
+mon_box = extent_in_crs(vl_mon, crs_pt, proj)
 mon_box.grow(2500)
 with open(box_mon_path, "w", encoding="utf-8") as f:
     json.dump({
@@ -112,7 +124,7 @@ vl_mon.setRenderer(QgsSingleSymbolRenderer(sym_freg))
 
 # Rótulos das Freguesias
 lbl_mon = QgsPalLayerSettings()
-lbl_mon.fieldName = "nome_freguesia"
+lbl_mon.fieldName = "freguesia" if vl_mon.fields().indexOf("freguesia") >= 0 else "nome_freguesia"
 tf_mon = QgsTextFormat()
 tf_mon.setFont(QFont("Arial", 11, QFont.Bold))
 tf_mon.setColor(QColor("#1e272e"))
@@ -149,7 +161,7 @@ m1 = QgsLayoutItemMap(layout)
 m1.attemptResize(QgsLayoutSize(85, 110, QgsUnitTypes.LayoutMillimeters))
 m1.attemptMove(QgsLayoutPoint(8, 8, QgsUnitTypes.LayoutMillimeters))
 m1.setLayers([vl_pt, vl_box])
-pt_ext = vl_pt.extent()
+pt_ext = extent_in_crs(vl_pt, crs_pt, proj)
 pt_ext.setYMinimum(pt_ext.yMinimum() - 35000)
 pt_ext.grow(15000)
 m1.zoomToExtent(pt_ext)
@@ -184,7 +196,7 @@ layout.addLayoutItem(lbl1)
 
 # Rosa dos ventos Mapa 1
 n1 = QgsLayoutItemPicture(layout)
-n1.setPicturePath("C:/PROGRA~1/QGIS34~1.15/apps/qgis-ltr/svg/arrows/NorthArrow_02.svg")
+n1.setPicturePath(north_arrow_svg)
 n1.attemptResize(QgsLayoutSize(10, 13, QgsUnitTypes.LayoutMillimeters))
 n1.attemptMove(QgsLayoutPoint(12, 85, QgsUnitTypes.LayoutMillimeters))
 layout.addLayoutItem(n1)
@@ -209,7 +221,7 @@ m2 = QgsLayoutItemMap(layout)
 m2.attemptResize(QgsLayoutSize(85, 78, QgsUnitTypes.LayoutMillimeters))
 m2.attemptMove(QgsLayoutPoint(8, 122, QgsUnitTypes.LayoutMillimeters))
 m2.setLayers([vl_alg, vl_box_mon])
-alg_ext = vl_alg.extent()
+alg_ext = extent_in_crs(vl_alg, crs_pt, proj)
 alg_ext.grow(5000)
 m2.zoomToExtent(alg_ext)
 m2.setFrameEnabled(True)
@@ -261,7 +273,7 @@ m3 = QgsLayoutItemMap(layout)
 m3.attemptResize(QgsLayoutSize(189, 192, QgsUnitTypes.LayoutMillimeters))
 m3.attemptMove(QgsLayoutPoint(98, 8, QgsUnitTypes.LayoutMillimeters))
 m3.setLayers([vl_mon])
-mon_ext = vl_mon.extent()
+mon_ext = extent_in_crs(vl_mon, crs_pt, proj)
 mon_ext.grow(3000)
 m3.zoomToExtent(mon_ext)
 m3.setFrameEnabled(True)
@@ -306,7 +318,7 @@ layout.addLayoutItem(lbl_meta)
 
 # Rosa dos Ventos grande no Mapa 3 (Canto inferior esquerdo de M3)
 n3 = QgsLayoutItemPicture(layout)
-n3.setPicturePath("C:/PROGRA~1/QGIS34~1.15/apps/qgis-ltr/svg/arrows/NorthArrow_02.svg")
+n3.setPicturePath(north_arrow_svg)
 n3.attemptResize(QgsLayoutSize(18, 26, QgsUnitTypes.LayoutMillimeters))
 n3.attemptMove(QgsLayoutPoint(103, 148, QgsUnitTypes.LayoutMillimeters))
 layout.addLayoutItem(n3)
@@ -412,7 +424,7 @@ line_bot.setSymbol(QgsLineSymbol.createSimple({'color': '#e74c3c', 'width': '0.5
 layout.addLayoutItem(line_bot)
 
 # Ajustar a vista do Canvas principal para focar imediatamente em Monchique e Algarve ao abrir o QGIS
-canvas_ext = vl_mon.extent()
+canvas_ext = extent_in_crs(vl_mon, crs_pt, proj)
 canvas_ext.grow(12000)
 proj.viewSettings().setDefaultViewExtent(QgsReferencedRectangle(canvas_ext, crs_pt))
 

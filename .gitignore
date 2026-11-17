@@ -2,3 +2,5 @@ dados_extraidos/
 __pycache__/
 *.pyc
 .env
+*.qgz
+*.png
