@@ -82,7 +82,7 @@ CREATE TABLE IF NOT EXISTS especies_meliferas (
     formacao_vegetal    VARCHAR(150) NOT NULL,
     mes_inicio_floracao SMALLINT CHECK (mes_inicio_floracao >= 1 AND mes_inicio_floracao <= 12),
     mes_fim_floracao    SMALLINT CHECK (mes_fim_floracao >= 1 AND mes_fim_floracao <= 12),
-    interesse_apicola   VARCHAR(30) CHECK (interesse_apicola IN ('Néctar', 'Pólen', 'Néctar e Pólen')),
+    interesse_apicola   VARCHAR(30) CHECK (interesse_apicola IN ('Néctar', 'Pólen', 'Néctar e Pólen', 'Resina')),
     potencial_melifero  VARCHAR(20) NOT NULL CHECK (potencial_melifero IN ('Muito Alto', 'Alto', 'Médio', 'Baixo', 'Nulo')),
     observacoes         TEXT
 );
