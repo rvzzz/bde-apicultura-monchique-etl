@@ -2,7 +2,7 @@
 
 Repositório de apoio ao trabalho final da unidade curricular de **Bases de Dados Espaciais (BDE)** — Mestrado em Ciência e Sistemas de Informação Geográfica (CSIG), **NOVA IMS** (2026/2027), dedicado à modelação e implementação de uma base de dados espacial em **PostgreSQL/PostGIS** para apoio à atividade apícola na **Serra de Monchique**.
 
-Este repositório reúne os *scripts* Python do processo **ETL** (*Extract, Transform, Load*), os ficheiros SQL (DDL, DML e Vistas Espaciais) e o relatório anterior de revisão da literatura (CSIG).
+Este repositório reúne os *scripts* Python do processo **ETL** (*Extract, Transform, Load*), os ficheiros SQL (DDL, DML e Vistas Espaciais) e o relatório anterior de revisão da literatura realizado na unidade curricular de Ciência e Sistemas de Informação Geográfica (CSIG).
 
 ---
 
